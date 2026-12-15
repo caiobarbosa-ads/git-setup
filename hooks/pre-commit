@@ -1,0 +1,31 @@
+#!/bin/sh
+# Barra o commit com e-mail fora do noreply do GitHub, arquivo de segredo
+# ou token/chave nas linhas adicionadas.
+# Nomes extras para bloquear (aceita curinga), só na máquina local:
+#   git config hooks.bloquear "segredos.txt *.p12"
+erro=0
+
+email=$(git config user.email)
+case "$email" in
+  *@users.noreply.github.com) ;;
+  *) echo "pre-commit: o e-mail '$email' não é o noreply do GitHub."; erro=1 ;;
+esac
+
+extra=$(git config --get hooks.bloquear)
+git diff --cached --name-only --diff-filter=ACR | while IFS= read -r f; do
+  nome=${f##*/}
+  case "$nome" in
+    .env.example) continue ;;
+    .env|.env.*|*.pem|*.key|id_rsa|id_ed25519|credentials|credentials.json)
+      echo "pre-commit: '$f' parece arquivo de segredo."; exit 1 ;;
+  esac
+  for p in $extra; do
+    case "$nome" in $p) echo "pre-commit: '$f' está na lista hooks.bloquear."; exit 1 ;; esac
+  done
+done || erro=1
+
+if git diff --cached -U0 | grep '^+' | grep -qE '(ghp_|gho_|github_pat_)[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY'; then
+  echo "pre-commit: tem algo com cara de token ou chave nas linhas adicionadas."; erro=1
+fi
+
+exit $erro
