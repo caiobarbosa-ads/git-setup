@@ -1,0 +1,12 @@
+[user]
+	name = Seu Nome
+	# Settings > Emails no GitHub mostra o seu endereço noreply
+	email = 12345678+usuario@users.noreply.github.com
+
+[init]
+	defaultBranch = main
+
+# Sem gerenciador de credenciais para o GitHub: autenticação por token
+# passado no próprio comando, nada fica salvo na máquina.
+[credential "https://github.com"]
+	helper =
